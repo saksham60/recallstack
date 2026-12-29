@@ -22,6 +22,7 @@ def test_platform_security_and_preservation(migrated_database_url: str) -> None:
             ).all()
             expected = {
                 "career_preferences",
+                "lab_workspaces",
                 "resume_versions",
                 "active_resumes",
                 "topic_edges",

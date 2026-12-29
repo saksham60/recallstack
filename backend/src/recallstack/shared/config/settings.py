@@ -48,6 +48,8 @@ class Settings(BaseSettings):
     readiness_cache_seconds: float = Field(default=5.0, ge=1.0, le=60.0)
     sync_retention_days: int = Field(default=30, ge=1, le=365)
     otel_enabled: bool = False
+    platform_enabled: bool = False
+    platform_cursor_secret: SecretStr | None = None
     knowledge_enabled: bool = False
     knowledge_cursor_secret: SecretStr | None = None
     knowledge_batch_size: int = Field(default=60, ge=1, le=100)
