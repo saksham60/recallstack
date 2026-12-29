@@ -41,6 +41,7 @@ class Database:
         if settings.database_url is not None:
             self._engine = create_async_engine(
                 settings.database_url,
+                hide_parameters=True,
                 pool_pre_ping=settings.database_pool_pre_ping,
                 pool_size=settings.database_pool_size,
                 max_overflow=settings.database_max_overflow,

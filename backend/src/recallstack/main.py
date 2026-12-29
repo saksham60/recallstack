@@ -61,6 +61,7 @@ from recallstack.modules.learning.infrastructure.activity_event_recorder import 
     SqlAlchemyActivityEventRecorder,
 )
 from recallstack.modules.learning.presentation.routes import router as learning_router
+from recallstack.modules.platform.routes import router as platform_router
 from recallstack.modules.practice.application.attempt_submission import (
     DeterministicInitialReviewScheduler,
     PracticeAttemptService,
@@ -251,6 +252,11 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(dsa_router, prefix="/api/v1")
     if resolved.knowledge_enabled:
         app.include_router(knowledge_router, prefix="/api/v1")
+    if resolved.platform_enabled:
+        if not resolved.platform_cursor_secret:
+            raise ValueError("PLATFORM_CURSOR_SECRET is required when PLATFORM_ENABLED=true")
+        app.state.platform_cursor = CursorCodec(resolved.platform_cursor_secret.get_secret_value())
+        app.include_router(platform_router, prefix="/api/v1")
     return app
 
 
