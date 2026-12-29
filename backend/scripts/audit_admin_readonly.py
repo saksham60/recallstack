@@ -34,6 +34,7 @@ async def main():
     @event.listens_for(engine.sync_engine, "before_cursor_execute")
     def capture_statement(conn, cursor, statement, parameters, context, executemany):
         statements.append((statement, parameters))
+
     evidence = {
         "scope": "Live database; SELECT-only repeatable-read transaction; API authorization not bypassed or tested by this script",
         "growth": [],
