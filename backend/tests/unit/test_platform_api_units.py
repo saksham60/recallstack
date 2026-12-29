@@ -5,7 +5,7 @@ from uuid import uuid4
 import pytest
 from pydantic import ValidationError
 
-from recallstack.modules.platform.documents import DOCX, TEXT, extract
+from recallstack.modules.platform.documents import DOCX, TEXT, extract, isolated
 from recallstack.modules.platform.jobs import Update, safe_link
 from recallstack.modules.platform.learn import LabState, simulate
 from recallstack.modules.platform.worker import Posting, Snapshot, validate
@@ -40,7 +40,7 @@ def test_extract_document_and_review_suggestions():
     buf = io.BytesIO()
     with zipfile.ZipFile(buf, "w") as output:
         output.writestr("word/document.xml", f'<w:doc xmlns:w="word"><w:p>{bio}</w:p></w:doc>')
-    assert extract(buf.getvalue(), DOCX)["phone"] == "+91-9876543210"
+    assert isolated(buf.getvalue(), DOCX)["phone"] == "+91-9876543210"
 
 
 def test_comparator_and_value_propagation():

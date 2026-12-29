@@ -94,7 +94,14 @@ def upgrade() -> None:
     op.execute(f"""CREATE POLICY user_events ON reasonai_platform.application_events AS RESTRICTIVE
         FOR INSERT TO reasonai_api WITH CHECK ({OWN} AND origin='user'
         AND event_type <> 'submitted_confirmed' AND receipt_ref IS NULL)""")
-    grant("skill_evidence", "SELECT, DELETE", OWN)
+    grant("skill_evidence", "SELECT, INSERT, DELETE", OWN)
+    op.execute("""CREATE POLICY practice_only ON reasonai_platform.skill_evidence AS RESTRICTIVE
+        FOR INSERT TO reasonai_api WITH CHECK (
+            evidence_kind='practice' AND source_namespace='learn.lab'
+            AND EXISTS (SELECT FROM reasonai_platform.career_preferences c
+                         WHERE c.personalization_enabled)
+            AND EXISTS (SELECT FROM reasonai_platform.lab_workspaces w
+                         WHERE w.id::text=source_ref))""")
     grant("notifications", "SELECT, UPDATE(read_at)", OWN)
     grant("blog_owner", "SELECT", OWN)
     grant(

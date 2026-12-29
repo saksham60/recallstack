@@ -7,7 +7,7 @@ from uuid import UUID, uuid4
 from fastapi import APIRouter, Request, Response
 from pydantic import Field, StringConstraints
 
-from .documents import DOCX, PDF, TEXT, extract
+from .documents import DOCX, PDF, TEXT, isolated
 from .store import Input, Personal, Row, Store, encode, error
 
 router = APIRouter(prefix="/me", tags=["Career profile"])
@@ -115,7 +115,7 @@ async def upload(request: Request, db: Personal) -> Row:
     ] >= 10:
         raise error(409, "Remove an older resume before adding another")
     try:
-        suggestions = await asyncio.wait_for(asyncio.to_thread(extract, data, media), timeout=6)
+        suggestions = await asyncio.to_thread(isolated, data, media)
     except Exception as exc:
         raise error(422, "Unreadable resume. Try a text file or enter details manually.") from exc
     identifier = uuid4()

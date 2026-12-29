@@ -5,19 +5,18 @@ from uuid import uuid4
 
 import httpx
 import pytest
-from fastapi import FastAPI
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
 
+from recallstack.main import create_app
 from recallstack.modules.identity.presentation.dependencies import get_current_user
-from recallstack.modules.knowledge.application.cursor import CursorCodec
 from recallstack.modules.platform.inbox import dispatch
-from recallstack.modules.platform.routes import router
 from recallstack.modules.platform.store import unit
+from recallstack.modules.platform.topics import seed
 from recallstack.modules.platform.worker import Snapshot, persist
 from recallstack.shared.auth import CurrentUser
+from recallstack.shared.config import Settings
 from recallstack.shared.database import SqlAlchemySessionFactory
-from recallstack.shared.errors.handlers import install_error_handlers
 
 pytestmark = pytest.mark.integration
 
@@ -62,29 +61,39 @@ async def platform(migrated_database_url):
                     conn, expire_on_commit=False, join_transaction_mode="create_savepoint"
                 )
             )
-            app = FastAPI()
-            app.state.database = SimpleNamespace(session_factory=factory)
-            app.state.platform_cursor = CursorCodec("x" * 32)
-            app.state.knowledge_feed_service = True
-            app.include_router(router, prefix="/api/v1")
-            install_error_handlers(app)
-
-            def login(uid):
-                app.dependency_overrides[get_current_user] = lambda: CurrentUser(
-                    uid, uid, frozenset({"admin", "content_editor"})
+            async with factory.create_session() as session, session.begin():
+                await seed(session)
+                await seed(session)
+            app = create_app(
+                Settings(
+                    app_env="test",
+                    database_url=migrated_database_url,
+                    supabase_project_url="https://example.supabase.co",
+                    platform_enabled=True,
+                    platform_cursor_secret="x" * 32,
+                    knowledge_enabled=True,
+                    knowledge_cursor_secret="y" * 32,
                 )
+            )
+            async with app.router.lifespan_context(app):
+                app.state.database = SimpleNamespace(session_factory=factory)
 
-            async with httpx.AsyncClient(
-                transport=httpx.ASGITransport(app=app), base_url="https://test/api/v1/"
-            ) as client:
-                yield SimpleNamespace(
-                    client=client,
-                    login=login,
-                    owner=owner,
-                    reader=reader,
-                    factory=factory,
-                    source=source,
-                )
+                def login(uid):
+                    app.dependency_overrides[get_current_user] = lambda: CurrentUser(
+                        uid, uid, frozenset({"admin", "content_editor"})
+                    )
+
+                async with httpx.AsyncClient(
+                    transport=httpx.ASGITransport(app=app), base_url="https://test/api/v1/"
+                ) as client:
+                    yield SimpleNamespace(
+                        client=client,
+                        login=login,
+                        owner=owner,
+                        reader=reader,
+                        factory=factory,
+                        source=source,
+                    )
             await conn.rollback()
     finally:
         await engine.dispose()
@@ -181,6 +190,10 @@ async def test_resume_confirmation_privacy_and_workspace(platform):
     url = "learn/labs/eviction-strategy"
     assert (await c.put(url, json=work)).json()["result"]["lru"][-1]["evicted"] == "B"
     assert (await c.put(url, json=work)).status_code == 409
+    result = (await c.post("agent/context", json={"surface": "learn"})).json()
+    assert result["goals"]["recentPractice"][0]["evidenceKind"] == "practice"
+    assert (await c.delete("me/career/evidence")).status_code == 204
+    assert (await c.post("agent/context", json={"surface": "learn"})).json()["goals"] == {}
     p.login(p.owner)
     assert not (await c.get("me/resumes")).json()
     assert (await c.get(path + "/file")).status_code == 404

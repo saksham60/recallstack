@@ -140,14 +140,18 @@ async def detail(db: Store, job_id: UUID) -> Row:
         item["sourceUrl"] = None
     item["skills"] = await db.rows(
         """SELECT t.id,t.name,t.slug,k.requirement,
+        CASE WHEN d.slug='reasonai-labs' THEN t.slug END AS exercise,
         CASE WHEN c.personalization_enabled THEN
           CASE WHEN EXISTS(SELECT FROM skill_evidence v WHERE v.profile_id=:actor
             AND v.topic_id=t.id AND v.evidence_kind IN ('verified_execution','design_review',
             'interview')) THEN 'demonstrated'
+          WHEN EXISTS(SELECT FROM skill_evidence v WHERE v.profile_id=:actor
+            AND v.topic_id=t.id AND v.evidence_kind='practice') THEN 'practised'
           WHEN EXISTS(SELECT FROM jsonb_array_elements_text(coalesce(nullif(
           c.details->'skills','null'::jsonb),'[]'::jsonb)) x WHERE lower(x)=lower(t.name))
           THEN 'self_reported' ELSE 'not_yet_demonstrated' END END AS evidence
         FROM job_skills k JOIN public.topics t ON t.id=k.topic_id
+        JOIN public.domains d ON d.id=t.domain_id AND d.is_active
         LEFT JOIN career_preferences c ON c.profile_id=:actor WHERE k.job_id=:id
         ORDER BY k.requirement='required' DESC,t.name""",
         id=job_id,

@@ -1,8 +1,13 @@
 """Bounded, local-only extraction. Never send the original file to an LLM."""
 
 import io
+import json
 import re
+import subprocess
+import sys
 import zipfile
+from pathlib import Path
+from typing import cast
 
 from defusedxml import ElementTree
 from pypdf import PdfReader
@@ -46,3 +51,31 @@ def extract(document: bytes, media: str) -> dict[str, str]:
             fields["phone"] = candidate[0]
             break
     return fields
+
+
+def isolated(document: bytes, media: str) -> dict[str, str]:
+    if media == TEXT:
+        return extract(document, media)
+    if media not in (PDF, DOCX):
+        raise ValueError
+    # Pass document bytes via stdin. No shell, database credentials or storage tokens.
+    result = subprocess.run(  # noqa: S603 - fixed interpreter and local script
+        [sys.executable, "-I", str(Path(__file__).resolve()), media],
+        input=document,
+        stdout=subprocess.PIPE,
+        stderr=subprocess.DEVNULL,
+        env={},
+        timeout=6,
+        check=True,
+    )
+    return cast(dict[str, str], json.loads(result.stdout))
+
+
+if __name__ == "__main__":
+    if sys.platform == "linux":
+        import resource
+
+        limit = 320 * 1024 * 1024
+        resource.setrlimit(resource.RLIMIT_AS, (limit, limit))
+        resource.setrlimit(resource.RLIMIT_CPU, (4, 5))
+    print(json.dumps(extract(sys.stdin.buffer.read(1048576), sys.argv[1])))

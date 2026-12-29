@@ -162,6 +162,18 @@ async def save_lab(db: Personal, exercise: Exercise, payload: Save) -> Row:
         lab=exercise,
         data=encode(payload.state),
     )
+    # A saved draft is practice, never proof of mastery or a verified assessment.
+    await db.rows(
+        """INSERT INTO skill_evidence(profile_id,topic_id,evidence_kind,
+        source_namespace,source_ref,occurred_at)
+        SELECT :actor,t.id,'practice','learn.lab',w.id::text,now()
+        FROM lab_workspaces w JOIN career_preferences c ON c.profile_id=w.profile_id
+        JOIN public.domains d ON d.slug='reasonai-labs' AND d.is_active
+        JOIN public.topics t ON t.domain_id=d.id AND t.slug=w.exercise
+        WHERE w.profile_id=:actor AND w.exercise=:lab AND c.personalization_enabled
+        ON CONFLICT DO NOTHING""",
+        lab=exercise,
+    )
     return {**row, "result": result}
 
 
@@ -195,6 +207,9 @@ async def goals(db: Store) -> Row:
     if not career["personalizationEnabled"]:
         return {}
     return {
+        "recentPractice": await db.rows("""SELECT t.name,e.evidence_kind
+           FROM skill_evidence e JOIN public.topics t ON t.id=e.topic_id
+           WHERE e.profile_id=:actor ORDER BY e.occurred_at DESC LIMIT 6"""),
         "roles": career["targetRoles"],
         "modes": career["workModes"],
         "skills": career["details"].get("skills") or [],
