@@ -1,4 +1,5 @@
 """Contract tests for the additive platform data model on disposable PostgreSQL."""
+
 from uuid import uuid4
 
 import pytest
