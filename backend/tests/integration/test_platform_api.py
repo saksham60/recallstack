@@ -52,10 +52,10 @@ async def platform(migrated_database_url):
                 text("""INSERT INTO public.knowledge_stories(source_id,canonical_url,
                 canonical_hash,title,summary,why_it_matters,image_url,image_key,published_at,
                 importance_score,quality_score) SELECT id,'https://example.org/news',:digest,
-                'Fresh','Update','Context','https://example.org/art',:digest,
+                'Fresh','Update','Context','https://example.org/art',:image,
                 now()-interval '1 hour',
                 0.9,0.9 FROM public.knowledge_sources WHERE key='web'"""),
-                {"digest": uuid4().hex},
+                {"digest": uuid4().hex, "image": uuid4().hex},
             )
             factory = SqlAlchemySessionFactory(
                 async_sessionmaker(
