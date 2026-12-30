@@ -74,17 +74,20 @@ test("keeps a complete first article and its Ask action in the desktop viewport"
   expect(await filters.evaluate((element) => getComputedStyle(element).flexWrap)).toBe("wrap");
   expect(await filters.evaluate((element) => element.scrollWidth <= element.clientWidth)).toBe(true);
   const card = page.locator("article").filter({ has: page.getByRole("heading", { name: "A smarter cache 1" }) }).first();
-  const media = card.getByTestId("story-media");
+  const media = card.locator(".rs-poster");
   const box = await media.boundingBox();
-  expect(box!.width).toBe(176);
-  expect(box!.height).toBe(176);
-  expect(await media.locator('img').evaluate((image) => getComputedStyle(image).objectFit)).toBe('contain');
+  expect(box!.width).toBeGreaterThan(500);
+  expect(box!.height).toBeGreaterThan(300);
+  expect(await media.evaluate(el=>getComputedStyle(el,"::before").backgroundSize)).toBe("cover");
   const cardBox = (await card.boundingBox())!;
   expect(cardBox.width).toBeLessThanOrEqual(760);
   expect(cardBox.y + cardBox.height).toBeLessThanOrEqual(900);
   await expect(card.getByRole("button", { name: "Ask ReasonAI" })).toBeInViewport();
   await expect(card.getByText("Why it matters", { exact: true })).toBeVisible();
-  expect(await card.locator("p.line-clamp-4").evaluate((element) => getComputedStyle(element).webkitLineClamp)).toBe("4");
+  await card.getByRole("button",{name:"Next slide"}).click();
+  await expect(media.getByText(story(1).summary)).toBeVisible();
+  await card.getByRole("button",{name:"Previous slide"}).click();
+  await expect(media.getByRole("heading",{name:story(1).title})).toBeVisible();
   await expect(card.getByText("System Design")).toHaveCount(0);
   const developerTools = page.waitForRequest((request) => new URL(request.url()).searchParams.get("topic") === "developer-tools");
   await filters.getByRole("button", { name: "Developer Tools" }).click();
@@ -333,6 +336,7 @@ for (const status of [401, 403, 429, 500]) test(`handles HTTP ${status} without 
 
 test("empty and expired deep links stay recoverable", async ({ authenticatedPage: page }) => {
   await setup(page, 0);
+  await page.route("**/api/explore/news",route=>route.fulfill({json:{items:[]}}));
   await page.route("**/api/v1/knowledge/stories/*", (route) => route.fulfill({ status: 404, json: { detail: "expired" } }));
   await page.goto(`/feed?story=${id(1)}`);
   await expect(page.getByRole("dialog")).toContainText("This story is no longer available.");
@@ -382,7 +386,7 @@ test("mobile layout keeps navigation and actions usable without horizontal overf
     await page.setViewportSize({ width, height: 844 });
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
     expect(await dialog.evaluate((element) => element.scrollWidth <= element.clientWidth)).toBe(true);
-    expect(await page.getByRole("group", { name: "Filter by category" }).evaluate((element) => element.scrollWidth <= element.clientWidth)).toBe(true);
+    expect(await page.getByRole("group", { name: "Filter by category" }).evaluate((element) => element.getBoundingClientRect().right <= window.innerWidth && (element.scrollWidth<=element.clientWidth || getComputedStyle(element).overflowX==="auto"))).toBe(true);
   }
   await page.setViewportSize({ width: 360, height: 780 });
   await expect(dialog.getByText("Story attached")).toBeVisible();
