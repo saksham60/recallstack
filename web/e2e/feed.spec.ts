@@ -78,7 +78,7 @@ test("keeps a complete first article and its Ask action in the desktop viewport"
   const box = await media.boundingBox();
   expect(box!.width).toBeGreaterThan(500);
   expect(box!.height).toBeGreaterThan(300);
-  expect(await media.evaluate(el=>getComputedStyle(el,"::before").backgroundSize)).toBe("cover");
+  expect(await media.evaluate(el=>getComputedStyle(el,"::before").backgroundSize)).toBe("201% 201%");
   const cardBox = (await card.boundingBox())!;
   expect(cardBox.width).toBeLessThanOrEqual(760);
   expect(cardBox.y + cardBox.height).toBeLessThanOrEqual(900);

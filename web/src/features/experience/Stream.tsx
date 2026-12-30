@@ -33,7 +33,7 @@ import { FeedSkeleton } from "@/features/feed/StoryCard";
 import { safeExternalUrl } from "@/lib/http/safe-external-url";
 import {
   api,
-  imageFor,
+  picture,
   message,
   useLocal,
   usePublic,
@@ -43,7 +43,6 @@ import {
 import { channels, type Brief } from "./sources";
 import "./stream.css";
 
-const tones = [0, 0, 45, 0, 150, 185, 295, 60, 18];
 const checks: Record<string, string> = {
   ai: "What would you measure on a held-out dataset before adopting this approach?",
   agents:
@@ -57,20 +56,25 @@ const checks: Record<string, string> = {
   "developer-tools":
     "What small test would convince you to use this in a real project?",
 };
+const related: Record<string, string> = {
+  ai: "lesson=attention",
+  agents: "lesson=agent-retries",
+  security: "lesson=permissions",
+  research: "lesson=leakage",
+  architecture: "lab=short-links",
+  cloud: "lesson=latency",
+  data: "lab=eviction-strategy",
+};
 const hrefFor = (tag: string) =>
-  "/learn?lab=" +
-  (tag === "ai" || tag === "research"
-    ? "gridworld"
-    : tag === "architecture" || tag === "cloud"
-      ? "short-links"
-      : tag === "data"
-        ? "eviction-strategy"
-        : "review-a-change");
-const visual = (tag: string) =>
-  ({
-    "--art": "url(/briefs/" + imageFor(tag) + ".webp)",
-    "--tone": (tones[channels.findIndex((c) => c.id === tag) + 1] ?? 0) + "deg",
-  }) as CSSProperties;
+  "/learn?" + (related[tag] ?? "lab=review-a-change");
+const visual = (tag: string) => {
+  const image = picture(tag);
+  return {
+    "--art": image.backgroundImage,
+    "--cell": image.backgroundPosition,
+    "--scale": image.backgroundSize,
+  } as CSSProperties;
+};
 export function stripStory(s: FeedStory): Brief {
   return {
     kind: "story",
@@ -406,6 +410,15 @@ export function Post({
             />
           ))}
         </div>
+        {!legacy && link && !slide && (
+          <a
+            className="rs-open"
+            href={link}
+            aria-label={"Read " + title}
+            target={kind === "article" ? undefined : "_blank"}
+            rel="noopener noreferrer"
+          />
+        )}
         {legacy && !slide && (
           <button
             className="rs-open"
@@ -587,7 +600,8 @@ export function PublicStream({
       t.blocked ? -100 : Number(t.weight ?? 1),
     ]) ?? [],
   );
-  const favorites = Object.values(likes).flat();
+  const [openingLikes] = useState(likes);
+  const favorites = Object.values(openingLikes).flat();
   const score = (b: Brief) =>
     Date.parse(b.publishedAt) / 36e5 +
     (personal
@@ -667,6 +681,21 @@ export function PublicStream({
           : "Saved to your account",
     );
   }
+  const [shown, extend] = useState(10);
+  const end = useRef<HTMLButtonElement>(null);
+  const visible = savedOnly ? cards.length : shown;
+  useEffect(() => {
+    const target = end.current;
+    if (!target) return;
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        if (entry.isIntersecting) extend((v) => v + 10);
+      },
+      { rootMargin: "800px" },
+    );
+    observer.observe(target);
+    return () => observer.disconnect();
+  }, [visible, cards.length]);
   const pending = news.isLoading || account.isLoading || bookmarks.isLoading;
   return (
     <div className="rs-stream">
@@ -724,7 +753,7 @@ export function PublicStream({
           {user && <Link href="/bookmarks">All bookmarks ↗</Link>}
         </div>
       )}
-      {cards.map((b) => (
+      {cards.slice(0, visible).map((b) => (
         <Post
           item={b}
           key={b.id}
@@ -732,6 +761,15 @@ export function PublicStream({
           hide={() => mark(b, true)}
         />
       ))}
+      {visible < cards.length && (
+        <button
+          ref={end}
+          className="rs-button"
+          onClick={() => extend((v) => v + 10)}
+        >
+          Show more stories
+        </button>
+      )}
       {!cards.length &&
         (pending ? (
           <FeedSkeleton count={1} />

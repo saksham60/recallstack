@@ -282,7 +282,7 @@ export function TopNavigation({
           </button>
           <Link
             className="rs-icon rs-mark"
-            href={saved.length ? "/feed?tab=saved" : "/bookmarks"}
+            href={!user || saved.length ? "/feed?tab=saved" : "/bookmarks"}
             aria-label="Bookmarks"
             title="Bookmarks"
           >
@@ -345,7 +345,7 @@ export function TopNavigation({
               <Link
                 href={"/login?next=" + encodeURIComponent(path)}
                 className="rs-login"
-                aria-label="Sign in to ReasonAI"
+                aria-label="Log in to ReasonAI"
               >
                 Sign in
               </Link>

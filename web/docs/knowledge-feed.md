@@ -1,16 +1,16 @@
 # Knowledge Feed integration
 
-`/feed` is the default signed-in landing page. Its public shell shows a sign-in prompt for guests; feed data still requires the existing authenticated API. The feed uses the backend's per-user preferences API and optional Cloud Run refresh endpoints. No web runtime dependency was added.
+`/feed` is the default signed-in landing page. Guests can browse public stories, Learn, Jobs and published articles. Private story links still preserve the original destination through sign-in. The Knowledge API serves prepared stories and preferences. The separate platform API is optional during the database rollout.
 
 ## Behavior
 
-- Centered 610px feed with uncropped 4:5 CDN images, reserved image space, an eager first image, lazy later images, matching skeletons and a branded image fallback.
-- Ten stories per request, a 1,000px prefetch margin, duplicate prevention and manual recovery after pagination failures. No feed polling or automatic reordering. At 100 buffered stories, “Continue reading” deliberately starts the next batch and releases the previous batch. Recent feed pages stay in memory for five minutes after navigation; feed data is not persisted to browser storage.
+- The 612px column has a horizontal topic strip on smaller devices. Use the arrow keys to move between stories and swipe across a cover to see the brief and reflection question. Original images remain in authenticated story details.
+- The prepared reader fetches 10 stories per request, deduplicates IDs and releases earlier pages after the 100-story buffer. Account feeds stay in query memory. Public saves, likes, hidden identifiers and optional interests are scoped per device and account.
 - The primary navigation uses nine fixed broad categories (including For You); detailed topics stay in the story data and detail view. Category selection uses the existing `topic` query. The backend also supports an optional `source` filter; types include it, but this screen currently filters by category.
-- “Customize your feed” fetches preferences only when opened. Users can choose multiple interests and save a free-text interest prompt. The backend stores the prompt per user and uses up to 12 distinct terms to raise matching existing stories in that user's ranking, without an AI call on feed requests. Saving preserves detailed-topic and source preferences and restarts pagination because old cursors no longer match the user's preferences.
+- The public fallback also uses the signed-in user's topic preferences when available. Users can choose multiple interests and save a free-text interest prompt. The backend stores the prompt per user and uses up to 12 distinct terms to raise matching existing stories in that user's ranking, without an AI call on feed requests. Saving preserves detailed-topic and source preferences and restarts pagination because old cursors no longer match the user's preferences.
 - During a staggered deployment, an older API response without `interestPrompt` keeps category editing available and hides the prompt field until the updated API is live.
 - At the end of available stories, signed-in users can request one shared Cloud Run refresh when the API reports a configured Job. The browser polls its authenticated status endpoint every ten seconds while active and refreshes the feed on completion. A backend-wide cooldown prevents repeated paid runs; a completed run does not guarantee additional stories.
-- Cards show a short summary and Why it matters preview, with full text in details. The full card body opens details while Save, Share and source links remain independent.
+- Covers show the source and date, a headline, and topic artwork. A prepared story opens its internal details. Public stories link to the publisher. A discussion prompt is a study question, never a claim about the article.
 - On focus after five minutes, a first-page check can offer a non-numeric New stories pill when a newly published story is observed. This check leaves the anchored reading queue and scroll position unchanged. The pill and manual Refresh explicitly start a fresh feed session; the API does not supply an exact new-story count.
 - `/feed?story=<uuid>` opens accessible native-dialog details. Browser Back, Escape and Close preserve feed scroll and restore focus. Share uses branded native share text where available, otherwise copies this internal link. On Vercel, links use the production project URL when exposed by the platform. The public page exposes a generic ReasonAI Open Graph preview without revealing private story content, and sign-in preserves shared story links.
 - Save/Unsave sends durable events and updates both list and detail caches after acknowledgement. `viewerState.saved` hydrates the control after reload. Retries reuse the same event UUID. Failures leave the previous state intact.
@@ -18,6 +18,16 @@
 - VIEW, OPEN, SHARE and ASK_REASONAI analytics use bounded, best-effort batches; Save is a separately acknowledged mutation. Analytics may be dropped when leaving the page.
 - Ask ReasonAI reuses the existing composer, safe Markdown renderer, session-refresh transport, Token Factory transport, provider SSE decoder and ReasonAI streaming protocol. The selected story is attached as structured context, never dumped into the visible conversation. Quick questions cover explanation, relevance, architecture, examples and interview preparation.
 - Story chat stays in memory while its dialog is open, including switching back to details. Closing the dialog aborts the request and clears that conversation. History sent to the provider is bounded to 12 messages. No database conversation surface or migrations were added.
+
+## Public recovery path
+
+When the Knowledge API is empty or unavailable, the web reader can still serve articles from DEV and Hacker News. Latest shows the public stream in reverse chronological order. Hacker News times refer to submissions. With the platform enabled, the public list is combined with published story and blog placements. Public articles are never represented as model-enriched or inserted into the prepared inventory.
+
+- `GET /api/explore/news` uses a fixed publisher list, a 15-minute server cache and bounded JSON. One upstream can fail independently. No reader identifiers or search terms are forwarded. A failed refresh can retain the previous server cache.
+- `GET /api/explore/jobs` uses cached public [Himalayas](https://himalayas.app/api) and [Remotive](https://github.com/remotive-com/remote-jobs-api) data. Attribute every item, preserve the source application links and remove expired listings. Remotive listings have a 24-hour publication delay. Public bookmarks and application confirmations stay on the device. Opening a listing never submits an application.
+- `POST /api/reasonai/companion` requires a verified session. It handles read-only help when the platform is off. The transcript lives in the current application shell and clears on reload or account change. Existing DSA and diagram tutors retain their specialized contexts.
+- The web release does not run a migration or schedule a paid discovery job. Monitor the authenticated Knowledge refresh job separately. Empty results can mean missing inventory, expiry, preferences or quality filters. Check counts and timestamps before triggering a run.
+- Enable `REASONAI_PLATFORM_ENABLED=true` only with the matching API and chat route installed. This activates account labs, career and document review, the owner-guarded authoring UI, notification preferences and the mixed Feed. Follow the database and API rollout procedure independently before enabling them.
 
 ## API and authentication
 

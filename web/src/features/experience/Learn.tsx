@@ -12,7 +12,14 @@ import {
 } from "lucide-react";
 import { useQueryClient } from "@tanstack/react-query";
 import { useAuth } from "@/features/auth";
-import { api, message, useAccount, useLocal, useWorkspace } from "./client";
+import {
+  picture,
+  api,
+  message,
+  useAccount,
+  useLocal,
+  useWorkspace,
+} from "./client";
 import { grid, initial, labs, lessons, replay, type Simulation } from "./labs";
 import "./modules.css";
 
@@ -497,9 +504,7 @@ export function Learn() {
       <div className="rs-library">
         {items.map((l) => (
           <Link key={l.id} className="rs-tile" href={l.link}>
-            <div
-              style={{ backgroundImage: "url(/briefs/" + l.tag + ".webp)" }}
-            />
+            <div style={picture(l.tag)} />
             <section>
               <small>
                 {l.area} · {l.link.includes("lab=") ? "Lab" : "Lesson"}

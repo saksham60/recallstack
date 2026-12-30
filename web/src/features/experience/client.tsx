@@ -180,12 +180,25 @@ export function ago(value?: string) {
       ? Math.floor(minutes / 60) + "h"
       : Math.floor(minutes / 1440) + "d";
 }
-export const imageFor = (tag: string) =>
-  ["architecture", "cloud", "security", "data"].includes(tag)
-    ? "network"
-    : ["research", "dsa", "developer-tools", "coding"].includes(tag)
-      ? "loop"
-      : "layers";
+// The approved art includes two four-panel sheets. Select one cell per subject.
+const cells: Record<string, [string, string]> = {
+  architecture: ["network", "0% 0%"],
+  "developer-tools": ["network", "100% 0%"],
+  research: ["network", "0% 100%"],
+  agents: ["network", "100% 100%"],
+  security: ["loop", "0% 0%"],
+  data: ["loop", "100% 0%"],
+  cloud: ["loop", "0% 100%"],
+  lld: ["loop", "100% 100%"],
+};
+export function picture(tag: string) {
+  const cell = cells[tag];
+  return {
+    backgroundImage: "url(/briefs/" + (cell?.[0] ?? "layers") + ".webp)",
+    backgroundPosition: cell?.[1] ?? "center",
+    backgroundSize: cell ? "201% 201%" : "cover",
+  };
+}
 export const paths = [
   { name: "Knowledge Feed", url: "/feed", keywords: "latest news for you" },
   { name: "Learn", url: "/learn", keywords: "library topics labs" },

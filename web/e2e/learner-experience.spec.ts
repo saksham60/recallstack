@@ -98,6 +98,10 @@ test("guest can read, save and revisit a story, then step through a lab", async 
     page.getByRole("heading", { name: "Learn about inference" }),
   ).toBeVisible();
   await page.getByText("Try in Learn").click();
+  await expect(
+    page.getByRole("heading", { name: "How an LLM remembers earlier words" }),
+  ).toBeVisible();
+  await page.goto("/learn?lab=gridworld");
   await page.getByText("Step Bellman update").click();
   await expect(page.getByText("Step 2", { exact: true })).toBeVisible();
   await page.getByRole("button", { name: "Save on device" }).click();

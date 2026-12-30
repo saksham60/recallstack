@@ -1,5 +1,7 @@
 "use client";
 import {
+  useCallback,
+  useMemo,
   useEffect,
   useRef,
   useState,
@@ -83,12 +85,16 @@ export function StudySpace({
             : "learn",
     label: base.replace("-", " "),
   };
-  function ask(message = "", context?: Screen) {
+  const ask = useCallback((message = "", context?: Screen) => {
     if (context) attach(context);
     if (message) setDraft(message);
     setOpen(true);
     requestAnimationFrame(() => field.current?.focus());
-  }
+  }, []);
+  const workspace = useMemo(
+    () => ({ design, platform, ask, attach, notify }),
+    [design, platform, ask],
+  );
   useEffect(() => {
     const key = (e: KeyboardEvent) => {
       if (native || document.querySelector("dialog[open]")) return;
@@ -218,7 +224,9 @@ export function StudySpace({
         }
       }
       if (!final || !complete) throw Error();
-      setHistory([...turns, { role: "assistant", content: final }]);
+      setHistory(
+        [...turns, { role: "assistant" as const, content: final }].slice(-60),
+      );
     } catch {
       setHistory(history);
       setDraft(message);
@@ -234,7 +242,7 @@ export function StudySpace({
     }
   }
   return (
-    <Workspace.Provider value={{ design, platform, ask, attach, notify }}>
+    <Workspace.Provider value={workspace}>
       <div
         className={"rs-shell" + (active ? " rs-split" : "")}
         style={{ "--dock": width + "px" } as CSSProperties}
