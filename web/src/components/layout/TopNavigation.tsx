@@ -77,7 +77,7 @@ export function TopNavigation({systemDesignEnabled}:{systemDesignEnabled:boolean
  <Link href="/profile">Profile Settings</Link><Link href="/bookmarks">Bookmarks</Link><Link href="/revise">Revise</Link>
  <Link href="/blog">Blog</Link><Link href="/dsa">DSA</Link>{systemDesignEnabled&&<Link href="/system-design">System Design</Link>}
  {data?.roles.includes("admin")&&<Link href="/admin">Admin</Link>}
- <button onClick={()=>void signOut().catch(()=>notify("Couldn’t sign out. Try again."))}>Sign Out</button></div>}</div></>:!isLoading&&<Link href={"/login?next="+encodeURIComponent(path)} className="rs-login">Sign in</Link>}
+ <button onClick={()=>void signOut().catch(()=>notify("Couldn’t sign out. Try again."))}>Sign Out</button></div>}</div></>:!isLoading&&<Link href={"/login?next="+encodeURIComponent(path)} className="rs-login" aria-label="Sign in to ReasonAI">Sign in</Link>}
  </div>
  </div>
  {search&&<Palette close={()=>showSearch(false)}/>}

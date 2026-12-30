@@ -8,11 +8,11 @@ export type Brief = {
 export type Role = {
   id: string; title: string; employer: string; locationText: string; workMode?: string; seniority?: string;
   sourcePublishedAt?: string; available: boolean; saved?: boolean; eligibleCountries?: string[];
-  sourceUrl?: string; description?: string; canApply?: boolean; skills?: {name: string;requirement:string}[];
+  sourceUrl?: string; expiry?: number; description?: string; canApply?: boolean; skills?: {name: string;requirement:string}[];
 };
 
 export const channels = [
-  {id:"ai",title:"AI & ML", pattern:/\b(ai|ml|llms?|gpt|machine learning|inference|claude|transformers?|openai|models?|rag|deep learning)\b/i},
+  {id:"ai",title:"AI & ML", pattern:/\b(ai|ml|llms?|gpt|neural nets?|machine learning|inference|claude|transformers?|openai|models?|rag|deep learning)\b/i},
   {id:"agents",title:"Agents",pattern:/\b(agent\w*|mcp|copilot|codex)\b/i},
   {id:"architecture",title:"Systems",pattern:/\b(distributed|cach\w+|scale|design|architecture|redis|latency|backend|network\w*)\b/i},
   {id:"cloud",title:"Cloud",pattern:/\b(aws|cloud\w*|k8s|kubernetes|azure|devops|serverless|docker)\b/i},
@@ -52,7 +52,7 @@ export function briefs(dev:unknown,news:unknown,now:number):Brief[]{
   }
   for(const raw of Array.isArray(dev)?dev:[]){
     const d=publicArticle.safeParse(raw).data;
-    if(!d)continue;
+    if(!d||(!topics(d.title).length&&topics(d.tag_list.join(" ")).every(t=>t==="developer-tools")))continue;
     const url=validUrl(d.url,"dev.to"); if(!url)continue;
     accept({id:"dev-"+d.id,kind:"public",title:d.title,source:"DEV · "+d.user.name,url,
       summary:(d.description??"").trim().slice(0,230),publishedAt:d.published_at,tags:topics([d.title,...d.tag_list].join(" "))});
@@ -73,9 +73,24 @@ export function jobs(payload:unknown,now:number):Role[]{
     if(!d)return [];
     const sourceUrl=validUrl(d.url,"remotive.com");
     const time=d.publication_date.replace(/(T\d\d:\d\d:\d\d)$/,"$1Z");
-    if(!sourceUrl||!fresh(time,now,60))return [];
+    if(!sourceUrl||!fresh(time,now,60)||!/engineer|developer|software|data|security|devops|architect/i.test(d.title))return [];
     return [{id:"remotive-"+d.id,title:d.title,employer:d.company_name,sourcePublishedAt:time,
       locationText:d.candidate_required_location||"Check listing for eligibility",workMode:"remote",sourceUrl,available:true,
       skills:d.tags?.slice(0,10).map(name=>({name,requirement:"tag"}))}];
   });
+}
+
+const listing=z.object({title:z.string(),companyName:z.string(),pubDate:z.number(),expiryDate:z.number(),applicationLink:z.string(),
+ guid:z.string(),seniority:z.array(z.string()).nullish(),locationRestrictions:z.array(z.string()).nullish(),
+ categories:z.array(z.string()).nullish(),excerpt:z.string().nullish()});
+export function engineering(payload:unknown,now:number):Role[]{
+ const data=z.object({jobs:z.array(z.unknown())}).safeParse(payload).data;
+ return (data?.jobs??[]).flatMap(row=>{
+  const d=listing.safeParse(row).data;
+  if(!d||!validUrl(d.applicationLink,"himalayas.app")||d.expiryDate*1000<=now||!Number.isFinite(new Date(d.pubDate*1000).valueOf()))return [];
+  return [{id:"himalayas-"+d.guid,employer:d.companyName,title:d.title,workMode:"remote",seniority:d.seniority?.join(", "),
+   sourcePublishedAt:new Date(d.pubDate*1000).toISOString(),expiry:d.expiryDate*1000,available:true,sourceUrl:d.applicationLink,
+   locationText:d.locationRestrictions?.join(", ")||"Worldwide · verify time zones",description:d.excerpt?.replace(/<[^>]*>/g," ").slice(0,480),
+   skills:d.categories?.slice(0,6).map(name=>({name,requirement:"tag"}))}];
+ });
 }
