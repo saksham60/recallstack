@@ -1,0 +1,69 @@
+/* ReasonAI application frame. All rules are scoped away from the editors. */
+.rs-shell{--s:#101013;--e:#18181b;--l:#27272e;--dim:#a1a1aa;--v:#b59afa;--green:#65dfbc;--pane:min(var(--dock),46vw);min-height:100dvh;color:#f4f4f6;background:#09090b}
+.rs-stage{min-width:0;display:flex;flex-direction:column;min-height:100dvh;transition:margin .22s ease;container:stage/inline-size}
+.rs-top{position:sticky;top:0;z-index:49;background:#101013ed;backdrop-filter:blur(20px);box-shadow:0 1px var(--l)}
+.rs-nav,.rs-row,.rs-utilities,.rs-brand,.rs-nav nav,.rs-nav nav a,.rs-find,.rs-composer,.rs-login{display:flex;align-items:center;gap:10px}
+.rs-nav{height:56px;padding:0 clamp(14px,3.6vw,68px);display:grid;grid-template-columns:1fr auto 1fr;margin:auto;max-width:1800px}
+.rs-brand{letter-spacing:-.045em;font-size:19px;width:max-content;line-height:1}
+.rs-brand i{display:grid;grid-template-columns:repeat(2,10px);transform:rotate(45deg);gap:2px;margin:0 4px}
+.rs-brand i b{height:10px;background:linear-gradient(120deg,#d9c9ff,#8c64e9);border-radius:3px}
+.rs-brand i b:nth-child(2){opacity:.69}.rs-brand i b:nth-child(3){opacity:.36}
+.rs-nav nav{height:100%;gap:clamp(16px,2.8vw,44px)}
+.rs-nav nav a{height:100%;position:relative;gap:9px;color:var(--dim);font-size:14px;font-weight:500;letter-spacing:-.015em}
+.rs-nav nav a[aria-current],.rs-nav nav a:hover{color:#fff}
+.rs-nav nav a[aria-current]:after{content:"";position:absolute;inset:auto 0 -1px;height:2px;background:var(--v);box-shadow:0 -2px 14px #af96ff42}
+.rs-nav nav a[aria-current] svg,.rs-spark,.rs-brand:hover,.rs-login,.rs-accent{color:var(--v)}
+.rs-utilities{justify-content:flex-end;gap:clamp(5px,1vw,16px)}
+.rs-top button,.rs-page button,.rs-float button,.rs-dock button,.rs-module button,.rs-module summary{cursor:pointer}
+.rs-shell :where(button,a,input,summary,select,textarea):focus-visible{outline:2px solid var(--v);outline-offset:2px}
+.rs-shell button:disabled{opacity:.5;cursor:default}
+.rs-icon,.rs-orb,.rs-initial,.rs-find,.rs-button,.rs-primary,.rs-chip{display:inline-flex;align-items:center;justify-content:center;gap:8px;flex:none;transition:background .16s,color .16s}
+.rs-icon{height:35px;min-width:35px;border-radius:50%;color:#bdbdc7}
+.rs-icon:hover,.rs-find:hover,.rs-chip:hover,.rs-menu>*:hover,.rs-suggestion:hover{color:white;background:#ffffff0b}
+.rs-bell,.rs-user{position:relative}
+.rs-bell i{position:absolute;right:6px;top:5px;width:8px;height:8px;background:var(--v);border:1px solid var(--s);border-radius:50%}
+.rs-initial{border-radius:100%;width:33px;height:33px;font-size:12px;font-weight:600;color:#e0d2ff;background:linear-gradient(130deg,#483664,#231f33);border:1px solid #675184}
+.rs-menu{position:absolute;top:42px;right:0;min-width:185px;padding:6px;border-radius:14px;box-shadow:0 20px 50px #0008;background:var(--e);border:1px solid var(--l)}
+.rs-menu>*{display:block;text-align:left;font-size:14px;border-radius:8px;padding:9px 12px;width:100%}
+.rs-find,.rs-login{font-size:13px;white-space:nowrap}
+.rs-find{color:var(--dim);height:33px;padding:0 8px 0 11px;border:1px solid var(--l);border-radius:9px}
+.rs-shell kbd{padding:1px 5px;border:1px solid #ffffff17;border-radius:5px;color:#a4a4b1;font:10px/15px var(--font-geist-mono),monospace}
+.rs-find kbd{margin-left:10px}
+.rs-palette{background:var(--s);border:1px solid #383840;border-radius:19px;color:inherit;margin:12vh auto 0;width:min(535px,94vw);box-shadow:0 30px 100px #000b;padding:0}
+.rs-palette::backdrop{background:#0009;backdrop-filter:blur(4px)}
+.rs-palette .rs-row{padding:12px 15px;border-bottom:1px solid var(--l);color:var(--v)}
+.rs-palette input,.rs-composer input{flex:1;min-width:0;outline:none!important;color:white;font-size:15px;background:transparent;border:0}
+.rs-palette .rs-row+div{max-height:55dvh;overflow:auto;padding:7px}
+.rs-palette a,.rs-palette p{display:flex;align-items:center;justify-content:space-between;padding:11px 13px;color:#d8d8df;border-radius:10px;font-size:14px}
+.rs-palette a[data-current=true]{background:#a78bfa18;color:var(--v)}
+.rs-page{width:min(1070px,100% - 48px);margin:0 auto;padding:36px 0 128px;flex:1}
+.rs-split .rs-stage{margin-right:var(--pane)}
+.rs-float,.rs-dock{position:fixed;z-index:48}
+.rs-float{left:50%;bottom:max(18px,env(safe-area-inset-bottom));transform:translateX(-50%);width:min(560px,100vw - 34px)}
+.rs-float::before{content:"";pointer-events:none;position:absolute;inset:-25px -100vw -40px;background:linear-gradient(to bottom,transparent,#09090bee 74%);z-index:-1}
+.rs-composer{position:relative;background:linear-gradient(98deg,#1d1c23ed,#19191ef2);border:1px solid #40404b;padding:7px 9px 7px 12px;border-radius:40px;box-shadow:0 10px 32px #0006;backdrop-filter:blur(20px)}
+.rs-composer:focus-within{border-color:#ab8cf4;box-shadow:0 0 0 1px #a78bfa38,0 10px 42px #0007}
+.rs-composer .rs-spark,.rs-agent-head>svg{color:var(--v)}
+.rs-composer input{font-size:14px}.rs-composer input::placeholder{color:#b2afbd}
+.rs-expand{gap:12px;border-radius:12px;padding:0 5px}
+.rs-orb{width:39px;height:39px;border-radius:100%;background:linear-gradient(145deg,#efe9ff,#aa85fa 84%);color:#1e1435}
+.rs-orb.live{background:var(--green)}
+.rs-dock{right:0;top:0;width:var(--pane);height:100dvh;padding:0 14px 16px;background:#111115;display:flex;flex-direction:column;border-left:1px solid var(--l);animation:rs-rise .22s ease}
+.rs-grip{position:absolute;left:-4px;top:0;bottom:0;width:8px;cursor:col-resize;touch-action:none}
+.rs-grip:hover{background:linear-gradient(90deg,transparent 3px,var(--v) 3px 4px,transparent 4px)}
+.rs-agent-head{min-height:56px;gap:7px}.rs-agent-head select{margin-left:auto;font:inherit;font-size:12px;background:var(--e);border-radius:8px;padding:5px}
+.rs-context{font-size:12px;white-space:nowrap;text-overflow:ellipsis;overflow:hidden;color:#cabbef;background:#a78bfa10;padding:8px 11px;border-radius:8px;flex:none}
+.rs-thread{flex:1;min-height:0;overflow:auto;padding:21px 6px;font-size:14px;line-height:1.65;overflow-wrap:anywhere}
+.rs-thread h2{font-size:23px;line-height:1.22;letter-spacing:-.04em;font-weight:600;margin:36px 0 12px}
+.rs-thread>p,.rs-empty p{color:var(--dim);margin:8px 0 20px}
+.rs-suggestion{display:block;text-align:left;border-radius:14px;padding:10px 15px;border:1px solid var(--l);margin:10px 0}
+.rs-turn{margin-bottom:18px}.rs-turn.user{white-space:pre-wrap;background:#25232f;border-radius:16px 16px 4px 16px;padding:9px 14px;margin-left:28px}
+.rs-turn p+p,.rs-turn pre{margin-top:12px}.rs-turn ul,.rs-turn ol{padding-left:18px;list-style:revert}
+.rs-turn pre{overflow:auto;padding:9px;border-radius:10px;background:#08080a}
+.rs-turn a{color:var(--v);text-decoration:underline}
+.rs-notice{position:fixed;z-index:59;bottom:94px;left:50%;transform:translateX(-50%);padding:10px 16px;border-radius:16px;background:#292832;box-shadow:0 8px 32px #0007;font-size:13px;width:max-content;max-width:90vw}
+@keyframes rs-rise{from{opacity:.1;transform:translateY(16px)}}
+@container stage (max-width:900px){.rs-nav{padding:0 16px}.rs-find span,.rs-find kbd,.rs-mark{display:none}.rs-find{border:0;padding:0;min-width:32px}.rs-nav nav{gap:21px}.rs-utilities{gap:5px}}
+@container stage (max-width:660px){.rs-nav{grid-template-columns:auto 1fr auto;gap:12px;padding:0 13px}.rs-brand strong{display:none}.rs-nav nav{justify-content:center;gap:clamp(13px,4cqw,23px)}.rs-nav nav a{font-size:13px}.rs-nav nav svg{display:none}.rs-page{width:calc(100% - 30px);padding:19px 0 115px}.rs-bell,.rs-find{min-width:29px}.rs-initial{width:30px;height:30px}.rs-utilities{gap:3px}.rs-brand i{grid-template-columns:repeat(2,8px)}.rs-brand i b{height:8px}}
+@media(max-width:767px){.rs-split .rs-stage{margin-right:0}.rs-grip,.rs-expand kbd{display:none}.rs-dock{inset:auto 0 0;width:100%;height:min(83dvh,720px);z-index:52;border:1px solid #373740;border-radius:20px 20px 0 0;box-shadow:0 -20px 50px #0006;padding-bottom:max(12px,env(safe-area-inset-bottom))}.rs-float{bottom:max(12px,env(safe-area-inset-bottom));width:calc(100vw - 24px)}.rs-composer{padding:6px;gap:4px}.rs-composer input{font-size:16px}.rs-composer input::placeholder{font-size:14px}.rs-composer .rs-orb{width:36px;height:36px}}
+@media(prefers-reduced-motion:reduce){.rs-shell *, .rs-shell *:before,.rs-shell *:after{scroll-behavior:auto!important;animation-duration:.01ms!important;transition-duration:.01ms!important}}

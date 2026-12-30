@@ -12,7 +12,7 @@ export async function proxy(request: NextRequest) {
   }
   // ReasonAI surfaces authenticate in their handlers. Avoid duplicate auth/refresh
   // requests and always return API JSON, rather than a login-page redirect.
-  if (['/api/reasonai/dsa/chat', '/api/reasonai/chat', '/api/reasonai/knowledge/chat'].includes(request.nextUrl.pathname)) {
+  if (['/api/explore/news','/api/explore/jobs','/api/reasonai/companion','/api/reasonai/platform/chat','/api/reasonai/dsa/chat', '/api/reasonai/chat', '/api/reasonai/knowledge/chat'].includes(request.nextUrl.pathname)) {
     return NextResponse.next({ request })
   }
   // Execution routes verify the user, cron secret, or Queue callback themselves.

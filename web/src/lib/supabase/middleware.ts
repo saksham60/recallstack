@@ -35,6 +35,8 @@ export async function updateSession(request: NextRequest) {
   const isPublicRoute =
     request.nextUrl.pathname === '/' ||
     request.nextUrl.pathname === '/feed' ||
+    ['/jobs', '/learn', '/blog'].includes(request.nextUrl.pathname) ||
+    /^\/blog\/[a-z0-9-]+$/.test(request.nextUrl.pathname) ||
     request.nextUrl.pathname === '/feed/opengraph-image' ||
     request.nextUrl.pathname.startsWith('/feed/opengraph-image-') ||
     request.nextUrl.pathname.startsWith('/login') ||
