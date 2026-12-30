@@ -21,7 +21,9 @@ export type Role = {
   workMode?: string;
   seniority?: string;
   sourcePublishedAt?: string;
-  available: boolean;
+  // The list includes availability. A successful account detail response only
+  // contains open roles and reports application eligibility via canApply.
+  available?: boolean;
   saved?: boolean;
   eligibleCountries?: string[];
   sourceUrl?: string;

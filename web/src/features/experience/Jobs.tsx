@@ -188,7 +188,7 @@ function JobPanel({
   const [busy, set] = useState(false),
     [opened, setOpened] = useState("");
   const [key] = useState(() => crypto.randomUUID());
-  const r = details.data ?? role,
+  const r = details.data ? { ...role, ...details.data } : role,
     url = openLink(r),
     isPublic = external(r);
   const context =
@@ -265,7 +265,8 @@ function JobPanel({
           <button className="rs-button" onClick={() => void details.refetch()}>
             Retry job details
           </button>
-        ) : !r.available || (!isPublic && !r.canApply) || (isPublic && !url) ? (
+        ) : r.available === false ||
+          (isPublic ? !url || !r.available : !r.canApply) ? (
           <p>This listing is unavailable.</p>
         ) : isPublic || opened ? (
           <a
