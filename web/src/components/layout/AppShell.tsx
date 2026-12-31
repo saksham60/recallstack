@@ -1,33 +1,45 @@
 "use client";
-
-import React from "react";
 import { usePathname } from "next/navigation";
+import { useAuth } from "@/features/auth";
+import { StudySpace } from "@/features/experience/Agent";
 import { TopNavigation } from "./TopNavigation";
+import "@/features/experience/experience.css";
 
 export function AppShell({
   children,
   systemDesignEnabled,
+  platform = false,
 }: {
   children: React.ReactNode;
   systemDesignEnabled: boolean;
+  platform?: boolean;
 }) {
-  const pathname = usePathname();
-  const isSystemDesignEditor =
-    pathname.startsWith("/system-design/") && pathname !== "/system-design/";
-  const isDSAWorkspace = pathname === "/dsa" || pathname.startsWith("/dsa/");
-
+  const path = usePathname(),
+    { user } = useAuth();
+  const native =
+    path === "/dsa" ||
+    path.startsWith("/dsa/") ||
+    /^\/system-design\/.+/.test(path);
+  const modern = /^\/(feed|blog|learn|jobs|notifications)(\/|$)/.test(path);
   return (
-    <div className="flex flex-col min-h-screen">
+    <StudySpace
+      key={user?.id ?? "reader"}
+      design={systemDesignEnabled}
+      platform={platform}
+      native={native}
+    >
       <TopNavigation systemDesignEnabled={systemDesignEnabled} />
       <main
         className={
-          isSystemDesignEditor || isDSAWorkspace
+          native
             ? "min-h-0 w-full flex-1"
-            : "mx-auto w-full max-w-7xl flex-1 p-4 sm:p-6 lg:p-8"
+            : modern
+              ? "rs-page"
+              : "mx-auto w-full max-w-7xl flex-1 p-4 sm:p-6 lg:p-8 mb-24"
         }
       >
         {children}
       </main>
-    </div>
+    </StudySpace>
   );
 }

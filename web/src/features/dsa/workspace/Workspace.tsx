@@ -657,7 +657,15 @@ function EditorWorkspace({
           <select
             aria-label="Workspace layout"
             value={layout}
-            onChange={(event) => changeLayout(event.target.value as Layout)}
+            onChange={(event) => {
+              const next = event.target.value as Layout;
+              // When the right pane collapses, carry an explicitly opened
+              // conversation into the split. Closing the tutor still shows Spec.
+              if (layout === "judgment" && next === "classic" && mobile === "tutor") {
+                setPanel("tutor");
+              }
+              changeLayout(next);
+            }}
           >
             <option value="judgment">Judgment Studio</option>
             <option value="classic">Classic Split</option>

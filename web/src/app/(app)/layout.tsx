@@ -10,6 +10,7 @@ export default function AppLayout({
   return (
     <AppShell
       systemDesignEnabled={isSystemDesignEnabled()}
+      platform={process.env.REASONAI_PLATFORM_ENABLED === "true"}
     >
       {children}
     </AppShell>

@@ -105,10 +105,10 @@ export function ReasonLandingPage() {
           </Link>
 
           <nav className={styles.navLinks} aria-label="Primary navigation">
-            <a href="#product">Product</a>
-            <a href="#system-design">System Design</a>
-            <a href="#learn">Learn</a>
-            <a href="#knowledge">Knowledge</a>
+            <Link href="/feed">Feed</Link>
+            <Link href="/learn">Learn</Link>
+            <Link href="/jobs">Jobs</Link>
+            <Link href="/blog">Blog</Link>
           </nav>
 
           <div className={styles.navActions}>
@@ -129,22 +129,22 @@ export function ReasonLandingPage() {
             </div>
             <h1>Build Better <span>Judgment.</span></h1>
             <p className={styles.heroLead}>
-              Design systems, learn complex ideas, research decisions, and keep
-              the context that makes your next answer better.
+              Catch up on engineering news, test an idea in a hands-on lab,
+              and find roles where you can put it to work.
             </p>
             <div className={styles.heroActions}>
               <Link href="/login" className={styles.primaryButtonLarge}>
                 Try ReasonAI <ArrowRight size={17} />
               </Link>
-              <a href="#system-design" className={styles.secondaryButtonLarge}>
-                Explore the workspace
-              </a>
+              <Link href="/feed" className={styles.secondaryButtonLarge}>
+                Explore the Feed
+              </Link>
             </div>
             <div className={styles.capabilityStrip}>
               <span><Network size={15} /> Visual reasoning</span>
               <span><MousePointer2 size={15} /> AI-native canvas</span>
               <span><Users size={15} /> Realtime collaboration</span>
-              <span><Brain size={15} /> Persistent memory</span>
+              <span><Brain size={15} /> Personal coaching</span>
             </div>
           </div>
 
