@@ -34,8 +34,8 @@ function Lab({ index }: { index: number }) {
     { platform } = useWorkspace(),
     { user } = useAuth();
   const remote = useAccount<LabRecord>("/learn/labs/" + lab.id);
-  const [stored, save] = useLocal<Simulation>("lab:" + lab.id, initial);
-  if (remote.isLoading) return <p>Loading your last save…</p>;
+  const [stored, save, ready] = useLocal<Simulation>("lab:" + lab.id, initial);
+  if (!ready || remote.isLoading) return <p>Loading your last save…</p>;
   if (remote.isError)
     return (
       <div>
@@ -66,7 +66,7 @@ function Practice({
   lab: (typeof labs)[number];
   remote: boolean;
   record: LabRecord;
-  save: (s: Simulation) => void;
+  save: (s: Simulation) => boolean;
 }) {
   const [s, set] = useState(record.state),
     [version, setVersion] = useState(record.version);
@@ -118,7 +118,7 @@ function Practice({
           queryKey: ["experience"],
           refetchType: "none",
         });
-      } else save(s);
+      } else if (!save(s)) return;
       notify(remote ? "Saved to your account" : "Saved on this device");
     } catch (e) {
       tell(message(e));
