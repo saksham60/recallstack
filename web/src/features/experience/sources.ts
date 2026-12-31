@@ -7,6 +7,8 @@ export type Brief = {
   title: string;
   summary: string;
   whyItMatters?: string;
+  imageUrl?: string;
+  socialImageUrl?: string;
   source: string;
   url: string;
   publishedAt: string;
@@ -90,6 +92,8 @@ const publicArticle = z.object({
   published_at: z.string(),
   url: z.string(),
   description: z.string().nullish(),
+  cover_image: z.unknown().optional(),
+  social_image: z.unknown().optional(),
   tag_list: z.array(z.string()).default([]),
   user: z.object({ name: z.string() }),
 });
@@ -114,6 +118,25 @@ function validUrl(raw: string, domain?: string) {
   const host = new URL(link).hostname;
   if (domain && host !== domain && host !== "www." + domain) return;
   return link;
+}
+// Untrusted publisher fields are optional. A bad image never removes a story.
+export function articleImage(raw: unknown): string | undefined {
+  const href = safeExternalUrl(raw);
+  if (!href || !href.startsWith("https://")) return;
+  const u = new URL(href);
+  if (
+    u.port ||
+    !/^(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}$/.test(u.hostname) ||
+    /\.(?:internal|localhost|local|invalid|onion|home|lan)$/.test(u.hostname)
+  ) return;
+  u.hash = "";
+  return u.href;
+}
+
+export function publicPreviewPath(id: string) {
+  return /^(?:hn|dev)-\d{1,18}$/.test(id)
+    ? "/api/explore/covers/" + id + ".webp"
+    : undefined;
 }
 function fresh(s: string, now: number, days = 14) {
   const age = now - Date.parse(s);
@@ -151,6 +174,8 @@ export function briefs(dev: unknown, news: unknown, now: number): Brief[] {
       kind: "public",
       title: d.title,
       source: "DEV · " + d.user.name,
+      imageUrl: articleImage(d.cover_image),
+      socialImageUrl: articleImage(d.social_image),
       url,
       summary: (d.description ?? "").trim().slice(0, 230),
       publishedAt: d.published_at,

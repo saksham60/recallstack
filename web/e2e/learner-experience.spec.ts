@@ -6,11 +6,17 @@ test("sources tolerate partial outages, refuse unsafe and stale links and dedupl
   const now = Date.now();
   const dev = {
     id: 1,
+    cover_image: "https://media.example.org/code.webp",
+    social_image: "https://media.example.org/share.png",
     title: "How a cache handles hot keys",
     user: { name: "Ada" },
     url: "https://dev.to/ada/test",
     published_at: new Date(now - 2000).toISOString(),
   };
+  expect(briefs([dev], undefined, now)[0]).toMatchObject({
+    imageUrl: dev.cover_image,
+    socialImageUrl: dev.social_image,
+  });
   expect(
     briefs(
       [
@@ -136,4 +142,29 @@ test("a role is only marked applied after the learner confirms", async ({
   await expect(page.getByText("Opened", { exact: true })).toBeVisible();
   await page.getByText("I submitted my application").click();
   await expect(page.getByText("Applied", { exact: true })).toBeVisible();
+});
+
+test("the feed displays real media without clipping, and falls back if it is absent", async ({page}) => {
+  await page.route("**/api/explore/news", route => route.fulfill({json:{ items: [1, 2].map(n => ({
+    id: "hn-" + n, kind: "public", url: "https://example.org/" + n, tags: ["architecture"],
+    title: "Cache report " + n, source: "Test journal", summary: "Latency fell after adding a cache.",
+    publishedAt: new Date().toISOString(),
+  })) }}));
+  await page.route("**/api/explore/covers/hn-1.webp", route => route.fulfill({
+    contentType: "image/svg+xml",
+    body: '<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630"><rect width="1200" height="630" fill="white"/></svg>',
+  }));
+  await page.route("**/api/explore/covers/hn-2.webp", route => route.fulfill({status:204}));
+  await page.goto("/feed");
+  const first = page.getByRole("article", { name: "Cache report 1" });
+  const figure = first.locator('.rs-article-image[data-state="ready"] img');
+  await expect(figure).toBeVisible();
+  await expect(figure).toHaveCSS("object-fit", "contain");
+  await expect(figure).toHaveAttribute("referrerpolicy", "no-referrer");
+  await first.getByRole("button", {name:"Next slide"}).click();
+  await expect(first.getByText("Latency fell after adding a cache.")).toBeVisible();
+  const second = page.getByRole("article", { name: "Cache report 2" });
+  await second.scrollIntoViewIfNeeded();
+  await expect(second.locator(".rs-article-image")).toHaveCount(0);
+  await expect(second.getByRole("heading")).toBeVisible();
 });
