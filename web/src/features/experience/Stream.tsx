@@ -2,6 +2,7 @@
 import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { useSearchParams } from "next/navigation";
 import Link from "next/link";
+import Image from "next/image";
 import {
   ArrowUpRight,
   Bookmark,
@@ -40,7 +41,7 @@ import {
   useWorkspace,
   type Screen,
 } from "./client";
-import { channels, type Brief } from "./sources";
+import { articleImage, publicPreviewPath, channels, type Brief } from "./sources";
 import "./stream.css";
 
 const checks: Record<string, string> = {
@@ -82,6 +83,7 @@ export function stripStory(s: FeedStory): Brief {
     title: s.title,
     summary: s.summary,
     whyItMatters: s.whyItMatters,
+    imageUrl: articleImage(s.imageUrl),
     url: s.sourceUrl,
     source: s.source.name,
     publishedAt: s.publishedAt,
@@ -195,6 +197,27 @@ type Legacy = {
   onAsk: () => void;
   onHide: () => void;
 };
+function ArticleCover({ src }: { src: string }) {
+  const [state, show] = useState<"pending" | "ready" | "absent">("pending");
+  if (state === "absent") return null;
+  return (
+    <div className="rs-article-image" data-state={state} aria-hidden="true">
+      <Image
+        src={src}
+        alt=""
+        fill
+        unoptimized
+        loading="lazy"
+        referrerPolicy="no-referrer"
+        onLoad={({ currentTarget: image }) =>
+          show(image.naturalWidth >= 200 && image.naturalHeight >= 100 ? "ready" : "absent")
+        }
+        onError={() => show("absent")}
+      />
+    </div>
+  );
+}
+
 export function Post({
   item,
   legacy,
@@ -222,6 +245,9 @@ export function Post({
     kind === "article" && /^\/blog\/[a-z0-9-]+$/.test(url)
       ? url
       : safeExternalUrl(url);
+  const cover = kind === "public"
+    ? publicPreviewPath(id)
+    : articleImage(item.imageUrl);
   const screen: Screen = {
     surface: kind === "article" ? "article" : "feed",
     label: (title + " · " + summary).slice(0, 1500),
@@ -345,6 +371,7 @@ export function Post({
           if (Math.abs(dx) > 48) move(dx > 0 ? 1 : -1);
         }}
       >
+        {cover && <ArticleCover key={cover} src={cover} />}
         <div className="rs-count">
           {slide + 1} / {slides.length}
         </div>

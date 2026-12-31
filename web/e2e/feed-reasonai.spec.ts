@@ -1,5 +1,8 @@
 import { expect, test } from "@playwright/test";
 import { createElement } from "react";
+import sharp from "sharp";
+import { makeCover, publicAddress, publisherImages } from "../src/features/experience/preview.server";
+import { articleImage, publicPreviewPath } from "../src/features/experience/sources";
 import { renderToStaticMarkup } from "react-dom/server";
 import Markdown from "react-markdown";
 import { parseFeedPage, type FeedStory } from "../src/features/feed/model";
@@ -307,4 +310,40 @@ test("story route authenticates before generation and rechecks access using the 
   expect(response.status).toBe(200);
   expect(await response.text()).toContain("Grounded answer");
   expect(providerCalls).toBe(1);
+});
+
+test("article artwork uses publisher metadata, relative paths and editorial figures in order", () => {
+  const page = "https://example.com/blog/cache";
+  const html = `<meta name="twitter:image" content="https://media.example.com/share.webp">
+    <meta content="/diagrams/a.png?w=800&amp;source=blog" property="og:image">
+    <meta property="og:image" content="/diagrams/a.png?w=800&amp;source=blog">
+    <article><img src="avatar.jpg"><figure><img src="cache.png"></figure></article>`;
+  expect(publisherImages(html, page)).toEqual([
+    "https://example.com/diagrams/a.png?w=800&source=blog",
+    "https://media.example.com/share.webp",
+    "https://example.com/blog/cache.png",
+  ]);
+  expect(publisherImages('<meta name="robots" content="noimageindex">' + html, page)).toEqual([]);
+  expect(publisherImages('<header><img src="/logo.png"></header>', page)).toEqual([]);
+  expect(publicPreviewPath("dev-123")).toBe("/api/explore/covers/dev-123.webp");
+  expect(publicPreviewPath("hn-1?url=https://example.com")).toBeUndefined();
+});
+
+test("only public HTTPS assets qualify as article previews", () => {
+  for (const raw of ["file:///local", "https://user@example.com", "https://127.0.0.1/a", "https://localhost/a",
+    "https://example.com:9999", "data:image/svg+xml,bad", "http://example.com", "https://[::1]/a"])
+    expect(articleImage(raw)).toBeUndefined();
+  for (const ip of ["127.0.0.1", "10.23.11.3", "172.16.0.2", "169.254.1.1", "192.168.10.1", "100.64.8.3", "0.0.0.0", "::1"])
+    expect(publicAddress(ip)).toBe(false);
+  expect(publicAddress("1.1.1.1")).toBe(true);
+});
+
+test("covers preserve screenshot aspect ratios, skip icons and reject non-images", async () => {
+  const solid = (width: number, height: number) =>
+    sharp({ create: { width, height, channels: 3, background: "#858aea" } }).png().toBuffer();
+  const result = await makeCover(await solid(1800, 900));
+  expect(result).toBeDefined();
+  expect(await sharp(result!).metadata()).toMatchObject({ format: "webp", width: 1200, height: 600 });
+  expect(await makeCover(await solid(32, 32))).toBeUndefined();
+  expect(await makeCover(Buffer.from("<html>unavailable</html>"))).toBeUndefined();
 });

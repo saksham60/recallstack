@@ -416,3 +416,76 @@
     gap: 12px;
   }
 }
+
+/* Keep the source's diagram, photograph or social card intact. The headline
+   sits below it, including for bright covers and screenshots with text. */
+.rs-poster:has(.rs-article-image) {
+  background: #111116;
+  border-color: #27272e;
+}
+.rs-poster:has(.rs-article-image):before,
+.rs-poster:has(.rs-article-image):after {
+  opacity: 0;
+}
+.rs-poster:not(.reading):has(.rs-article-image) {
+  flex-direction: column;
+  align-items: stretch;
+  justify-content: flex-end;
+}
+.rs-article-image {
+  position: relative;
+  overflow: hidden;
+  flex: 1 1 auto;
+  min-height: clamp(165px, min(48cqw, 100dvh - 604px), 300px);
+  background: radial-gradient(ellipse at 33% 0%, #22222a, #0a0a0e);
+  border-bottom: 1px solid #ffffff10;
+}
+.rs-article-image img {
+  object-fit: contain;
+  opacity: 0;
+  transition: opacity 160ms ease-out;
+}
+.rs-article-image[data-state="ready"] img {
+  opacity: 1;
+}
+.rs-poster.reading .rs-article-image {
+  position: absolute;
+  inset: 0;
+  opacity: 0.09;
+  filter: blur(8px);
+  pointer-events: none;
+  z-index: -1;
+}
+.rs-poster:not(.reading):has(.rs-article-image) .rs-cover {
+  padding: 17px 22px 35px;
+}
+.rs-poster:not(.reading):has(.rs-article-image) .rs-overline {
+  display: none;
+}
+.rs-poster:not(.reading):has(.rs-article-image) h2 {
+  font-size: 25px;
+  line-height: 1.18;
+  letter-spacing: -0.033em;
+  text-wrap: pretty;
+  margin: 0;
+}
+.rs-poster:not(.reading):has(.rs-article-image) h2.compact {
+  font-size: 20px;
+}
+.rs-poster:not(.reading):has(.rs-article-image) .rs-next {
+  top: calc(35% - 15px);
+}
+@container stage (max-width: 530px) {
+  .rs-poster:not(.reading):has(.rs-article-image) .rs-cover {
+    padding: 14px 16px 32px;
+  }
+  .rs-poster:not(.reading):has(.rs-article-image) h2 {
+    font-size: 20px;
+  }
+  .rs-poster:not(.reading):has(.rs-article-image) h2.compact {
+    font-size: 18px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .rs-article-image img { transition: none; }
+}
