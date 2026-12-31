@@ -22,6 +22,27 @@ function fixture() {
 }
 const newNode = { op: "add_node", ref: "new:redis", type: "cache", label: "Redis", technology: "redis", x: 500, y: 250 } as const;
 
+test("optional diagram text survives proposal persistence without hiding real changes", () => {
+  const { context } = fixture();
+  const sparse = {
+    ...context,
+    nodes: context.nodes.map(({ id, type, label, x, y }) => ({ id, type, label, x, y })),
+    edges: context.edges.map(({ id, type, sourceNodeId, targetNodeId }) => ({ id, type, sourceNodeId, targetNodeId })),
+  };
+  const saved = JSON.stringify(sparse);
+  const restored = parseReasonAIRequest({
+    mode: "chat", message: "Review this diagram", context: JSON.parse(saved), history: [],
+  }).context;
+  const original = fingerprintReasonAIContext(sparse);
+  expect(fingerprintReasonAIContext(restored)).toBe(original);
+  expect(JSON.stringify(sparse)).toBe(saved);
+  restored.edges[0].protocol = "TCP";
+  expect(fingerprintReasonAIContext(restored)).not.toBe(original);
+  restored.edges[0].protocol = "";
+  restored.nodes[0].technology = "Redis";
+  expect(fingerprintReasonAIContext(restored)).not.toBe(original);
+});
+
 test("Accept All commits dependent operations in one history entry and one Undo", () => {
   const { state, diagram, context } = fixture();
   const proposal: ReasonAIProposal = { summary: "Cache path", operations: [newNode, { op: "add_edge", sourceNodeId: "service-a", targetNodeId: "new:redis", type: "database_read", label: "lookup", protocol: "TCP" }] };

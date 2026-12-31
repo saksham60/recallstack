@@ -29,8 +29,18 @@ function canonical(value: unknown): unknown {
 export function fingerprintReasonAIContext(context: BaseContext): string {
   const content = JSON.stringify(canonical({
     diagramId: context.diagramId ?? "",
-    nodes: [...context.nodes].sort((a, b) => a.id.localeCompare(b.id)),
-    edges: [...context.edges].sort((a, b) => a.id.localeCompare(b.id)),
+    // Match parseReasonAIRequest when a saved diagram omits empty text fields.
+    nodes: context.nodes.map((node) => ({
+      ...node,
+      subtitle: node.subtitle ?? "",
+      technology: node.technology ?? "",
+      description: node.description ?? "",
+    })).sort((a, b) => a.id.localeCompare(b.id)),
+    edges: context.edges.map((edge) => ({
+      ...edge,
+      label: edge.label ?? "",
+      protocol: edge.protocol ?? "",
+    })).sort((a, b) => a.id.localeCompare(b.id)),
   }));
   let hash = BigInt("0xcbf29ce484222325");
   for (const byte of new TextEncoder().encode(content)) hash = BigInt.asUintN(64, (hash ^ BigInt(byte)) * BigInt("0x100000001b3"));
