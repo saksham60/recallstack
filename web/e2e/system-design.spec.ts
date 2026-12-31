@@ -315,6 +315,8 @@ test.describe("System Design access", () => {
   }) => {
     await mockProfile(page);
     await page.goto("/dsa");
+    await page.getByRole("button", { name: "Profile menu" }).click();
+    await expect(page.getByRole("link", { name: "Admin", exact: true })).toBeVisible();
     const globalSystemDesignLink = page.getByRole("link", {
       name: "System Design",
       exact: true,
@@ -343,6 +345,8 @@ test.describe("System Design access", () => {
     await mockProfile(page, ["learner"]);
 
     await page.goto("/dsa");
+    await page.getByRole("button", { name: "Profile menu" }).click();
+    await expect(page.getByRole("group", { name: "Account shortcuts" })).toBeVisible();
     const link = page.getByRole("link", {
       name: "System Design",
       exact: true,

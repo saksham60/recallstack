@@ -27,15 +27,18 @@ test.describe('Bookmarks Flow', () => {
 
     const header = page.locator('header');
     await expect(header.getByText('ReasonAI', { exact: true })).toBeVisible();
-    await expect(header.locator('a[href="/revise"]')).toHaveCount(1);
-    await expect(header.locator('a[href="/bookmarks"]')).toHaveCount(1);
-    await expect(header.locator('a[href="/revise"]')).not.toBeVisible();
-    await expect(header.locator('a[href="/bookmarks"]')).not.toBeVisible();
-
-    await header.locator('a[href="/profile"]').first().hover();
-    const revise = header.getByRole('link', { name: /Revise/, exact: false });
-    const bookmarks = header.getByRole('link', { name: 'Bookmarks', exact: true });
-    const signOut = header.getByRole('button', { name: 'Sign Out', exact: true });
+    const toggle = header.getByRole('button', { name: 'Profile menu' });
+    const menu = header.getByRole('group', { name: 'Account shortcuts' });
+    await expect(toggle).toHaveAttribute('aria-expanded', 'false');
+    await expect(menu).toBeHidden();
+    await expect(header.getByRole('link', { name: 'Bookmarks' })).toHaveAttribute('href', '/bookmarks');
+    await toggle.click();
+    await expect(toggle).toHaveAttribute('aria-expanded', 'true');
+    const revise = menu.getByRole('link', { name: 'Revise', exact: true });
+    const bookmarks = menu.getByRole('link', { name: 'Bookmarks', exact: true });
+    const signOut = menu.getByRole('button', { name: 'Sign Out', exact: true });
+    await expect(revise).toHaveAttribute('href', '/revise');
+    await expect(bookmarks).toHaveAttribute('href', '/bookmarks');
     await expect(revise).toBeVisible();
     await expect(bookmarks).toBeVisible();
     await expect(signOut).toBeVisible();

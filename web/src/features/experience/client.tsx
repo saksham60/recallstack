@@ -122,14 +122,16 @@ function listen(notify: () => void) {
     window.removeEventListener("rai-local", notify);
   };
 }
-const empty = () => null;
+// A null snapshot means the browser found no save. Keep it distinct from
+// the server snapshot so draft forms initialize from the correct account.
+const serverSnapshot = () => undefined;
 // Only public bookmarks, explicit practice saves and settings go on device.
 // Account responses, chat, personal details and résumé contents are never cached here.
-export function useLocal<T>(name: string, fallback: T): [T, (v: T) => void] {
-  const { user } = useAuth(),
+export function useLocal<T>(name: string, fallback: T): [T, (v: T) => boolean, boolean] {
+  const { user, isLoading } = useAuth(),
     { notify } = useWorkspace();
   const key = "reason:v2:" + (user?.id ?? "guest") + ":" + name;
-  const raw = useSyncExternalStore(
+  const raw = useSyncExternalStore<string | null | undefined>(
     listen,
     () => {
       try {
@@ -138,15 +140,17 @@ export function useLocal<T>(name: string, fallback: T): [T, (v: T) => void] {
         return null;
       }
     },
-    empty,
+    serverSnapshot,
   );
   const write = useCallback(
     (v: T) => {
       try {
         localStorage.setItem(key, JSON.stringify(v));
         window.dispatchEvent(new Event("rai-local"));
+        return true;
       } catch {
         notify("Device storage is unavailable. This change wasn’t saved.");
+        return false;
       }
     },
     [key, notify],
@@ -157,7 +161,7 @@ export function useLocal<T>(name: string, fallback: T): [T, (v: T) => void] {
   } catch {
     /* Ignore invalid old data. */
   }
-  return [result, write];
+  return [result, write, raw !== undefined && !isLoading];
 }
 export const split = (v: string) =>
   Array.from(

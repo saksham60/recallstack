@@ -6,6 +6,8 @@ loadEnvConfig(process.cwd());
 export default defineConfig({
   testDir: './e2e',
   testIgnore: [
+    // npm pretest:e2e runs these checks via playwright.dsa-navigation.config.ts on port 3100.
+    '**/dsa-navigation-production.spec.ts',
     '**/acquisition-unit.spec.ts',
     '**/acquisition.spec.ts',
     '**/product-intelligence.spec.ts',

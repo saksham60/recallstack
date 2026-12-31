@@ -310,6 +310,8 @@ export function TopNavigation({
                 </button>
                 {menu && (
                   <div
+                    role="group"
+                    aria-label="Account shortcuts"
                     className="rs-menu"
                     onClick={(e) => {
                       if ((e.target as Element).closest("a,button"))
@@ -317,8 +319,6 @@ export function TopNavigation({
                     }}
                   >
                     <Link href="/profile">Profile Settings</Link>
-                    <Link href="/bookmarks">Bookmarks</Link>
-                    <Link href="/revise">Revise</Link>
                     <Link href="/blog">Blog</Link>
                     <Link href="/dsa">DSA</Link>
                     {systemDesignEnabled && (
@@ -327,6 +327,8 @@ export function TopNavigation({
                     {data?.roles.includes("admin") && (
                       <Link href="/admin">Admin</Link>
                     )}
+                    <Link href="/revise">Revise</Link>
+                    <Link href="/bookmarks">Bookmarks</Link>
                     <button
                       onClick={() =>
                         void signOut().catch(() =>

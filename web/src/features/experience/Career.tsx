@@ -56,7 +56,7 @@ function CareerForm({
   device,
 }: {
   current: Career;
-  device: (x: Career) => void;
+  device: (x: Career) => boolean;
 }) {
   const { notify, platform, ask } = useWorkspace(),
     client = useQueryClient(),
@@ -115,7 +115,7 @@ function CareerForm({
       details: platform ? details : {},
     };
     if (!platform) {
-      device(next);
+      if (!device(next)) return;
       notify("Goals saved on this device");
       return;
     }
@@ -331,7 +331,7 @@ function CareerForm({
                         queryKey: ["experience"],
                       });
                     } else {
-                      device(initial);
+                      if (!device(initial)) return;
                       role("");
                       place("");
                       choose([]);
@@ -353,8 +353,8 @@ function CareerForm({
 export function CareerPanel() {
   const { platform } = useWorkspace(),
     career = useAccount<Career>("/me/career"),
-    [local, set] = useLocal<Career>("goals", initial);
-  if (career.isLoading) return <p>Loading goals…</p>;
+    [local, set, ready] = useLocal<Career>("goals", initial);
+  if (!ready || career.isLoading) return <p>Loading goals…</p>;
   if (career.isError)
     return (
       <button className="rs-button" onClick={() => void career.refetch()}>
