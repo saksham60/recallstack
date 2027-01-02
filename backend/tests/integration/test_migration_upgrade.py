@@ -4,6 +4,7 @@ from uuid import uuid4
 
 import pytest
 from alembic.config import Config
+from alembic.script import ScriptDirectory
 from sqlalchemy import create_engine, text
 from sqlalchemy.engine import make_url
 
@@ -29,6 +30,8 @@ def test_upgrade_from_previous_head_preserves_and_backfills_data(postgres_url: s
         os.environ["DATABASE_URL"] = upgrade_url
         get_settings.cache_clear()
         config = Config("alembic.ini")
+        expected_head = ScriptDirectory.from_config(config).get_current_head()
+        assert expected_head is not None
         command.upgrade(config, "20260717_0011")
 
         actor, domain, category, topic, item, version = (uuid4() for _ in range(6))
@@ -160,7 +163,7 @@ def test_upgrade_from_previous_head_preserves_and_backfills_data(postgres_url: s
         assert version_category == category
         assert version_topic == topic
         assert tuple(snapshot) == ("confident", 77, card_id, now)
-        assert revision == "20260929_0020"
+        assert revision == expected_head
     finally:
         engine.dispose()
         if old_url is None:
